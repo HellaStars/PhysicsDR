@@ -1,0 +1,24 @@
+BEGIN TRANSACTION;
+CREATE TABLE IF NOT EXISTS "Equipment" (
+	"item_UID"	INTEGER NOT NULL,
+	"Name"	TEXT NOT NULL,
+	"Is_loaned"	TEXT NOT NULL DEFAULT 0,
+	"Location"	TEXT,
+	PRIMARY KEY("item_UID")
+);
+CREATE TABLE IF NOT EXISTS "Loans" (
+	"Loan_id"	INTEGER NOT NULL,
+	"user_id"	INTEGER NOT NULL,
+	"item_id"	INTEGER NOT NULL,
+	"time_out"	REAL NOT NULL,
+	"time_in"	INTEGER,
+	PRIMARY KEY("Loan_id" AUTOINCREMENT),
+	CONSTRAINT "item_id" FOREIGN KEY("item_id") REFERENCES "Equipment"("item_UID"),
+	CONSTRAINT "user" FOREIGN KEY("user_id") REFERENCES "Users"("ID_num")
+);
+CREATE TABLE IF NOT EXISTS "Users" (
+	"ID_num"	INTEGER NOT NULL,
+	"Name_ID"	TEXT NOT NULL,
+	PRIMARY KEY("ID_num")
+);
+COMMIT;
