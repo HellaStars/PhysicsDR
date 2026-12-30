@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Tue Dec 29 17:26:17 2026
+
+@author: Stars
+@email: lwalorsc@msudenver.edu
+"""
+
+import sys
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QVBoxLayout,
+    QHBoxLayout, QPushButton, QLabel, QStackedWidget
+)
+from PySide6.QtCore import Qt
+
+
+class HomeScreen(QWidget):
+    #Main Landing page
+
+    def __init__(self, switch_cb):
+        # Initialize the parent QWidget
+        super().__init__()
+
+        # Main vertical layout to stack the title above the buttons
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignCenter)  # Center everything in the window
+        layout.setSpacing(30)                # 30px vertical gap between title and button row
+
+        # Title label
+        title = QLabel("Physics Demo Room")
+        title.setStyleSheet("font-size: 40px; font-weight: bold;")
+        title.setAlignment(Qt.AlignCenter)   # Center text inside the label
+        layout.addWidget(title)
+
+        # Horizontal layout to place the 3 buttons side-by-side
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(24)               # 24px horizontal gap between buttons
+
+        # Loop through (button text, page index in QStackedWidget)
+        for label, idx in [("Checkout", 1), ("Check-in", 2), ("Look-up", 3)]:
+            btn = QPushButton(label)
+            btn.setFixedSize(260, 140)       # Width x Height in pixels
+            btn.setStyleSheet("font-size: 24px; font-weight: bold;")
+
+            # Connect click event to switch_cb; i=idx locks in the current loop value
+            btn.clicked.connect(lambda _, i=idx: switch_cb(i))
+            btn_row.addWidget(btn)
+
+        # Nest the horizontal button row inside the main vertical layout
+        layout.addLayout(btn_row)
+
+
+class PlaceholderScreen(QWidget):
+    #Temp Screen for checkout
+
+    def __init__(self, name, switch_cb):
+        super().__init__()
+        layout = QVBoxLayout(self)
+
+        # Back button to return to HomeScreen (index 0)
+        back = QPushButton("← Home")
+        back.setFixedWidth(120)
+        back.clicked.connect(lambda: switch_cb(0))
+        layout.addWidget(back)
+
+        # Centered placeholder text
+        label = QLabel(f"{name} Screen (Coming Next)")
+        label.setAlignment(Qt.AlignCenter)
+        label.setStyleSheet("font-size: 28px;")
+        layout.addWidget(label)
+
+
+class MainWindow(QMainWindow):
+    #Top level manager (Monitors stacks)
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("PhysicsDR")     # Matches the Hyprland windowrule title
+        self.resize(1000, 650)               # Windowed size for testing
+
+        # QStackedWidget holds multiple screens and displays one at a time by index
+        self.stack = QStackedWidget()
+        self.setCentralWidget(self.stack)
+
+        # Register screens in order (indices 0, 1, 2, 3)
+        # Pass self.stack.setCurrentIndex so each screen can switch pages
+        self.stack.addWidget(HomeScreen(self.stack.setCurrentIndex))                    # Index 0
+        self.stack.addWidget(PlaceholderScreen("Checkout", self.stack.setCurrentIndex)) # Index 1
+        self.stack.addWidget(PlaceholderScreen("Check-in", self.stack.setCurrentIndex)) # Index 2
+        self.stack.addWidget(PlaceholderScreen("Look-up", self.stack.setCurrentIndex))  # Index 3
+
+
+if __name__ == "__main__":
+    # Create the Qt application instance (required once per app)
+    app = QApplication(sys.argv)
+
+    # Create and show the main window (use win.showFullScreen() for kiosk mode)
+    win = MainWindow()
+    win.show()
+
+    # Start the event loop and exit cleanly when the window closes
+    sys.exit(app.exec())

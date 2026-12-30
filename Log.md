@@ -3,21 +3,25 @@ So Far I have made the mac machine given by John an arch hyprland setup. The goa
 
 Small Goals 1:
 1. RFID ARDUINO - [^]
-3. Solder Arduino -[]
+2. Solder Arduino -[]
+3. 3d Print scan gun - []
 
 small goals 2:
 1. Stickers with rfid printable- []~
+2. print - []
 
 Small Goals 3:
 1. SQL database dummy - [^]
-2. Python SQL sqript - []
-3. Python Buttons - []
+2. Python SQL dummy sqript - [^]
+3. Python Buttons - [^]
 4. Hyprland tweeks - []
 5. RFID ARDUINO 2 - []
+6. Python SQL Real script - []
 
 small goals 4:
-1. HTML website - [] ~
+1. HTML website dummy - [^]
 2. Github host - []
+3. HTML Script - []
 
 Big Goal:
 1. Checkout gun -[]
