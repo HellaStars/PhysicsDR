@@ -17,19 +17,18 @@ from PySide6.QtGui import QPixmap, QPainter, QTransform
 
 
 class HomeScreen(QWidget):
-    #Main landing screen with rotated nebula background, MSU logo, title, and 3 circular buttons.
+    #Main landing screen with rotated nebula background, MSU logo, title, and 3 star buttons.
 
     def __init__(self, switch_cb):
-        # Initialize the parent QWidget class
         super().__init__()
 
-        # Load the orion nebula background image and rotate it 90 degrees clockwise (to the right, just for style)
-        raw_bg = QPixmap("") #Nebula image
+        # Load the Orion Nebula background image and rotate it 90 degrees clockwise
+        raw_bg = QPixmap("/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Background/2544x1824.jpg")  # Add nebula image path here
         self.bg_pixmap = raw_bg.transformed(
             QTransform().rotate(90), Qt.SmoothTransformation
         )
 
-# Apply styling to labels and circular star buttons
+        # Apply styling to labels and PNG star buttons
         self.setStyleSheet("""
             /* Make all text labels white with a transparent background */
             QLabel {
@@ -37,96 +36,48 @@ class HomeScreen(QWidget):
                 background: transparent;
             }
 
-            /* Base circular shape for all 3 star buttons */
+            /* Transparent base for all 3 PNG buttons (slight margin so hover can grow) */
             QPushButton {
-                border-radius: 130px;  /* Half of 260px width/height makes a circle */
+                background: transparent;
+                border: none;
+                margin: 6px;
+            }
+            /* Grow slightly when hovered */
+            QPushButton:hover {
+                margin: 0px;
+            }
+            /* Shrink slightly when clicked */
+            QPushButton:pressed {
+                margin: 10px;
             }
 
-            /* --- BLUE DWARF (Check-in) --- */
-            QPushButton#star_blue {
-                background: qradialgradient(
-                    cx: 0.5, cy: 0.5, radius: 0.55,
-                    fx: 0.5, fy: 0.5,
-                    stop: 0 #a8e0ff,
-                    stop: 0.45 #2b7fff,
-                    stop: 0.85 #0d2b6b,
-                    stop: 1 rgba(13, 43, 107, 0.85)
-                );
-                border: 3px solid #7ec8ff;
-            }
-            QPushButton#star_blue:hover {
-                border: 4px solid #d6f0ff;
-                background: qradialgradient(
-                    cx: 0.5, cy: 0.5, radius: 0.55,
-                    fx: 0.5, fy: 0.5,
-                    stop: 0 #d6f0ff,
-                    stop: 0.5 #4da3ff,
-                    stop: 1 #133c94
-                );
-            }
-
-            /* --- GREEN / SUN PEAK WAVELENGTH (Look-up) --- */
+            /* --- STAR PNG PATHS (replace with your actual file paths) --- */
             QPushButton#star_green {
-                background: qradialgradient(
-                    cx: 0.5, cy: 0.5, radius: 0.55,
-                    fx: 0.5, fy: 0.5,
-                    stop: 0 #b8ffd0,
-                    stop: 0.45 #22b567,
-                    stop: 0.85 #0a4a2a,
-                    stop: 1 rgba(10, 74, 42, 0.85)
-                );
-                border: 3px solid #7dffb3;
+                border-image: url(/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Suns/Finished/Green.png) 0 0 0 0 stretch stretch;
             }
-            QPushButton#star_green:hover {
-                border: 4px solid #dbffe8;
-                background: qradialgradient(
-                    cx: 0.5, cy: 0.5, radius: 0.55,
-                    fx: 0.5, fy: 0.5,
-                    stop: 0 #dbffe8,
-                    stop: 0.5 #3ad482,
-                    stop: 1 #0f6b3d
-                );
+            QPushButton#star_brown {
+                border-image: url(/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Suns/Finished/Brown.png) 0 0 0 0 stretch stretch;
             }
-
-            /* --- RED DWARF (Check-out) --- */
-            QPushButton#star_red {
-                background: qradialgradient(
-                    cx: 0.5, cy: 0.5, radius: 0.55,
-                    fx: 0.5, fy: 0.5,
-                    stop: 0 #ffb899,
-                    stop: 0.45 #d93829,
-                    stop: 0.85 #590d0d,
-                    stop: 1 rgba(89, 13, 13, 0.85)
-                );
-                border: 3px solid #ff7a66;
-            }
-            QPushButton#star_red:hover {
-                border: 4px solid #ffd6cc;
-                background: qradialgradient(
-                    cx: 0.5, cy: 0.5, radius: 0.55,
-                    fx: 0.5, fy: 0.5,
-                    stop: 0 #ffd6cc,
-                    stop: 0.5 #f24c3d,
-                    stop: 1 #7d1414
-                );
+            QPushButton#star_yellow {
+                border-image: url(/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Suns/Finished/Yellow.png) 0 0 0 0 stretch stretch;
             }
         """)
 
         # Main vertical layout dividing the screen into Top 1/3 and Bottom 2/3
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(60, 40, 60, 60)  # Left, Top, Right, Bottom padding
+        main_layout.setContentsMargins(60, 40, 60, 60)
 
         # ==========================================
         # TOP 1/3: MSU Logo + Title Header
         # ==========================================
         header_row = QHBoxLayout()
-        header_row.setAlignment(Qt.AlignCenter)  # Center logo and title horizontally
-        header_row.setSpacing(24)                # 24px gap between logo and title
+        header_row.setAlignment(Qt.AlignCenter)
+        header_row.setSpacing(24)
 
         # Empty placeholder space for the MSU Logo image
         logo = QLabel()
-        logo.setFixedSize(110, 110)              # Reserve a 110x110px square
-        logo.setAlignment(Qt.AlignCenter)        # Center the image inside the box
+        logo.setFixedSize(110, 110)
+        logo.setAlignment(Qt.AlignCenter)
         # --- ADD MSU LOGO IMAGE HERE ---
         # logo.setPixmap(QPixmap("path/to/msu_logo.png").scaled(
         #     110, 110, Qt.KeepAspectRatio, Qt.SmoothTransformation
@@ -139,95 +90,81 @@ class HomeScreen(QWidget):
         title.setStyleSheet("font-size: 46px; font-weight: bold;")
         header_row.addWidget(title)
 
-        # Add header to main layout with stretch=1 (takes 1/3 of vertical space)
         main_layout.addLayout(header_row, stretch=1)
-# ==========================================
-        # BOTTOM 2/3: 3 Equally Sized Buttons
+
+        # ==========================================
+        # BOTTOM 2/3: 3 Equally Sized Star Buttons
         # ==========================================
         btn_row = QHBoxLayout()
-        btn_row.setAlignment(Qt.AlignCenter)     # Center the 3 buttons horizontally
-        btn_row.setSpacing(60)                   # 60px horizontal gap between buttons
+        btn_row.setAlignment(Qt.AlignCenter)
+        btn_row.setSpacing(60)
 
-        # List of (Button Text, QStackedWidget Page Index, Image Path Placeholder, Star CSS ID)
+        # (Button Text, Page Index, Icon Image Path, Star CSS ID)
         buttons = [
-            ("Check-in", 2, "", "star_blue"),
-            ("Look-up", 3, "", "star_green"),
-            ("Check-out", 1, "", "star_red"),
+            ("Check-in", 2, "/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Suns/Finished/Green.png", "star_green"),
+            ("Look-up", 3, "/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Suns/Finished/Brown.png", "star_brown"),
+            ("Check-out", 1, "/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Suns/Finished/Yellow.png", "star_yellow"),
         ]
 
         for text, idx, img_path, star_id in buttons:
-            # Create the circular button container
             btn = QPushButton()
-            btn.setObjectName(star_id)           # Links button to its star gradient in CSS
-            btn.setFixedSize(260, 260)           # Equal square size (becomes circle via CSS)
-            # Connect click event; i=idx locks in the current loop's page index
+            btn.setObjectName(star_id)           # Links button to its PNG in CSS
+            btn.setFixedSize(260, 260)
             btn.clicked.connect(lambda _, i=idx: switch_cb(i))
 
-            # Vertical layout inside the button to stack text above the image space
+            # Stack text above the icon placeholder inside the button
             btn_layout = QVBoxLayout(btn)
             btn_layout.setAlignment(Qt.AlignCenter)
-            btn_layout.setSpacing(12)            # 12px gap between text and image
+            btn_layout.setSpacing(12)
 
-            # Button title text (top half of button)
             text_label = QLabel(text)
             text_label.setAlignment(Qt.AlignCenter)
             text_label.setStyleSheet("font-size: 26px; font-weight: bold;")
-            text_label.setAttribute(Qt.WA_TransparentForMouseEvents)  # Let clicks pass to button
+            text_label.setAttribute(Qt.WA_TransparentForMouseEvents)
             btn_layout.addWidget(text_label)
 
-            # Empty placeholder space for the button's picture (bottom half of button)
+            # Empty placeholder space for the button's icon
             img_label = QLabel()
-            img_label.setFixedSize(100, 100)     # Reserve a 100x100px square for the icon
+            img_label.setFixedSize(100, 100)
             img_label.setAlignment(Qt.AlignCenter)
-            img_label.setAttribute(Qt.WA_TransparentForMouseEvents)   # Let clicks pass to button
+            img_label.setAttribute(Qt.WA_TransparentForMouseEvents)
 
-            # Load button image if a file path is provided
             if img_path:
                 img_label.setPixmap(QPixmap(img_path).scaled(
                     100, 100, Qt.KeepAspectRatio, Qt.SmoothTransformation
                 ))
 
             btn_layout.addWidget(img_label, alignment=Qt.AlignCenter)
-
-            # Add the completed button to the horizontal row
             btn_row.addWidget(btn)
 
-        # Add button row to main layout with stretch=2 (takes 2/3 of vertical space)
         main_layout.addLayout(btn_row, stretch=2)
 
     def paintEvent(self, event):
-        # Draws the rotated nebula image behind all widgets.
+        """Draws the rotated nebula image behind all widgets."""
         if not self.bg_pixmap.isNull():
             painter = QPainter(self)
-
-            # Scale image to fill the screen without stretching/distorting it
             scaled = self.bg_pixmap.scaled(
                 self.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation
             )
-
-            # Center the image so any overflow is cropped evenly
             x = (self.width() - scaled.width()) // 2
             y = (self.height() - scaled.height()) // 2
             painter.drawPixmap(x, y, scaled)
 
-        # Let Qt finish drawing the rest of the widget
         super().paintEvent(event)
 
 
 class PlaceholderScreen(QWidget):
-    # Temporary screen used while building out Checkout, Check-in, and Look-up.
+    #Temporary screen used while building out Checkout, Check-in, and Look-up.
 
     def __init__(self, name, switch_cb):
         super().__init__()
         layout = QVBoxLayout(self)
 
-        # Back button to return to HomeScreen (index 0)
         back = QPushButton("← Home")
         back.setFixedWidth(120)
         back.clicked.connect(lambda: switch_cb(0))
         layout.addWidget(back)
 
-        # Centered placeholder text
         label = QLabel(f"{name} Screen (Coming Next)")
         label.setAlignment(Qt.AlignCenter)
         label.setStyleSheet("font-size: 28px;")
@@ -235,19 +172,15 @@ class PlaceholderScreen(QWidget):
 
 
 class MainWindow(QMainWindow):
-    # Top-level application window that manages screen switching.
-
+    #Top-level application window that manages screen switching.
     def __init__(self):
         super().__init__()
         self.setWindowTitle("PhysicsDR")     # Matches the Hyprland windowrule title
-        self.resize(1000, 650)               # Windowed size for testing
+        self.resize(1000, 650)
 
-        # QStackedWidget holds multiple screens and displays one at a time by index
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
 
-        # Register screens in order (indices 0, 1, 2, 3)
-        # Pass self.stack.setCurrentIndex so each screen can switch pages
         self.stack.addWidget(HomeScreen(self.stack.setCurrentIndex))                    # Index 0
         self.stack.addWidget(PlaceholderScreen("Checkout", self.stack.setCurrentIndex)) # Index 1
         self.stack.addWidget(PlaceholderScreen("Check-in", self.stack.setCurrentIndex)) # Index 2
@@ -255,12 +188,7 @@ class MainWindow(QMainWindow):
 
 
 if __name__ == "__main__":
-    # Create the Qt application instance (required once per app)
     app = QApplication(sys.argv)
-
-    # Create and show the main window (use win.showFullScreen() for kiosk mode)
     win = MainWindow()
-    win.show()
-
-    # Start the event loop and exit cleanly when the window closes
+    win.show()  # Switch to win.showFullScreen() for kiosk mode
     sys.exit(app.exec())
