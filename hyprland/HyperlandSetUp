@@ -77,7 +77,7 @@ class HomeScreen(QWidget):
 
         # (Button Text, Page Index, Icon Image Path, Star CSS ID, Icon Scale % of star)
         buttons = [
-            ("Check-in", 2, f"{BASE_DIR}/Arrows/Finished/arrow-blue.png", "star_green", 0.30),
+            ("Check-in", 2, f"{BASE_DIR}/Arrows/Finished/arrow- blue.png", "star_green", 0.30),
             ("Look-up", 3, f"{BASE_DIR}/Arrows/Finished/Looking.png", "star_brown", 0.38),
             ("Check-out", 1, f"{BASE_DIR}/Arrows/Finished/arrow-red.png", "star_yellow", 0.30),
         ]
