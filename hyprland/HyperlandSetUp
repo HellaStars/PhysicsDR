@@ -174,4 +174,19 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("PhysicsDR")  # Matches the Hyprland windowrule title
         self.resize(1000, 650)
 
-        #
+        # QStackedWidget holds multiple screens and displays one at a time by index
+        self.stack = QStackedWidget()
+        self.setCentralWidget(self.stack)
+
+        # Register screens in order (indices 0, 1, 2, 3)
+        self.stack.addWidget(HomeScreen(self.stack.setCurrentIndex))                    # Index 0
+        self.stack.addWidget(PlaceholderScreen("Checkout", self.stack.setCurrentIndex)) # Index 1
+        self.stack.addWidget(PlaceholderScreen("Check-in", self.stack.setCurrentIndex)) # Index 2
+        self.stack.addWidget(PlaceholderScreen("Look-up", self.stack.setCurrentIndex))  # Index 3
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    win = MainWindow()
+    win.show()  # Switch to win.showFullScreen() for kiosk mode
+    sys.exit(app.exec())
