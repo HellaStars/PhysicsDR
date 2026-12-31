@@ -21,7 +21,7 @@ class HomeScreen(QWidget):
 
         # Load the pre-rotated Orion Nebula background image
         self.bg_pixmap = QPixmap(
-            "/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Background/Finished/Background.jpg"
+            "/home/PHYSICSdemo/PhysicsDR/hyprland/Resources/Background/Finished/Background.png"
         )
 
         # Apply styling to labels and PNG star buttons
