@@ -20,6 +20,18 @@ from PySide6.QtCore import Qt, QTimer, QThread, Signal
 from PySide6.QtGui import QPixmap, QPainter
 
 
+class SessionState:
+    """Holds the active user ID and cart across all screens."""
+
+    def __init__(self):
+        self.user_id = None
+        self.cart = []
+
+    def clear(self):
+        self.user_id = None
+        self.cart.clear()
+
+
 class HomeScreen(QWidget):
     """Main landing screen with nebula background, MSU logo, title, and 3 star buttons."""
 
@@ -160,14 +172,12 @@ class PlaceholderScreen(QWidget):
 class CheckoutScreen(QWidget):
     """Handles User ID scan -> Item scan & lookup -> Checkout button."""
 
-    def __init__(self, bg_path, switch_cb, start_loading_cb):
+    def __init__(self, bg_path, state, switch_cb, start_loading_cb):
         super().__init__()
+        self.state = state
         self.switch_cb = switch_cb
         self.start_loading_cb = start_loading_cb
         self.bg_pixmap = QPixmap(bg_path)
-
-        self.user_id = None
-        self.cart = []
 
         self.setStyleSheet(
             "QLabel { color: white; background: transparent; }"
@@ -231,6 +241,12 @@ class CheckoutScreen(QWidget):
         self.user_id_label = QLabel("User ID: ---")
         self.user_id_label.setStyleSheet("font-size: 26px; font-weight: bold;")
         top_row.addWidget(self.user_id_label, alignment=Qt.AlignRight)
+
+        logout_btn = QPushButton("Log Out")
+        logout_btn.setFixedWidth(130)
+        logout_btn.clicked.connect(self._on_logout)
+        top_row.addWidget(logout_btn, alignment=Qt.AlignRight)
+
         layout.addLayout(top_row)
 
         sub_window = QFrame()
@@ -266,15 +282,26 @@ class CheckoutScreen(QWidget):
 
         self.inner_stack.addWidget(page)
 
-    def reset(self):
-        """Resets the screen state every time Checkout is opened."""
-        self.user_id = None
-        self.cart.clear()
-        self.id_input.clear()
-        self.item_input.clear()
-        self.item_list.clear()
-        self.inner_stack.setCurrentIndex(0)
-        self.id_input.setFocus()
+    def sync_from_state(self):
+        """Restores the UI from shared session state without wiping it."""
+        if self.state.user_id:
+            self.user_id_label.setText(f"User ID: {self.state.user_id}")
+            self.item_list.clear()
+            for item_id, name, location in self.state.cart:
+                self.item_list.addItem(f"{name}  |  Location: {location}  (ID: {item_id})")
+            self.inner_stack.setCurrentIndex(1)
+            self.item_input.setFocus()
+        else:
+            self.id_input.clear()
+            self.item_input.clear()
+            self.item_list.clear()
+            self.inner_stack.setCurrentIndex(0)
+            self.id_input.setFocus()
+
+    def _on_logout(self):
+        """Clears the active session and returns to the ID scan prompt."""
+        self.state.clear()
+        self.sync_from_state()
 
     def handle_scan(self, uid):
         """Routes an RFID scan to either User ID (page 0) or Item ID (page 1)."""
@@ -289,10 +316,8 @@ class CheckoutScreen(QWidget):
         uid = self.id_input.text().strip()
         if not uid:
             return
-        self.user_id = uid
-        self.user_id_label.setText(f"User ID: {self.user_id}")
-        self.inner_stack.setCurrentIndex(1)
-        self.item_input.setFocus()
+        self.state.user_id = uid
+        self.sync_from_state()
 
     def _lookup_item_in_db(self, item_id):
         """Placeholder DB lookup — swap with sqlite3 SELECT query later."""
@@ -305,13 +330,13 @@ class CheckoutScreen(QWidget):
         self.item_input.clear()
 
         name, location = self._lookup_item_in_db(item_id)
-        self.cart.append((item_id, name, location))
+        self.state.cart.append((item_id, name, location))
         self.item_list.addItem(f"{name}  |  Location: {location}  (ID: {item_id})")
 
     def _on_checkout_clicked(self):
-        if not self.cart:
+        if not self.state.cart:
             return
-        self.start_loading_cb(self.user_id, list(self.cart))
+        self.start_loading_cb()
 
     def paintEvent(self, event):
         if not self.bg_pixmap.isNull():
@@ -328,8 +353,9 @@ class CheckoutScreen(QWidget):
 class LoadingScreen(QWidget):
     """Displays a 5-second loading bar while finalizing checkout."""
 
-    def __init__(self, bg_path, switch_cb):
+    def __init__(self, bg_path, state, switch_cb):
         super().__init__()
+        self.state = state
         self.switch_cb = switch_cb
         self.bg_pixmap = QPixmap(bg_path)
         self.progress_value = 0
@@ -356,13 +382,13 @@ class LoadingScreen(QWidget):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._update_progress)
 
-    def start(self, user_id, cart):
+    def start(self):
         self.progress_value = 0
         self.progress_bar.setValue(0)
         self.status_label.setText("Processing Checkout...")
 
         # SQLite INSERT/UPDATE will go here later
-        print(f"Checking out for User {user_id}: {cart}")
+        print(f"Checking out for User {self.state.user_id}: {self.state.cart}")
 
         self.timer.start(50)
 
@@ -372,6 +398,7 @@ class LoadingScreen(QWidget):
 
         if self.progress_value >= 100:
             self.timer.stop()
+            self.state.clear()
             self.switch_cb(0)
 
     def paintEvent(self, event):
@@ -442,14 +469,16 @@ class MainWindow(QMainWindow):
         )
         bg_path = f"{base_dir}/Background/Finished/Background.png"
 
+        self.state = SessionState()
+
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
 
         self.home_screen = HomeScreen(self.switch_screen)
-        self.checkout_screen = CheckoutScreen(bg_path, self.switch_screen, self.start_checkout_loading)
+        self.checkout_screen = CheckoutScreen(bg_path, self.state, self.switch_screen, self.start_checkout_loading)
         self.checkin_screen = PlaceholderScreen("Check-in", self.switch_screen)
         self.lookup_screen = PlaceholderScreen("Look-up", self.switch_screen)
-        self.loading_screen = LoadingScreen(bg_path, self.switch_screen)
+        self.loading_screen = LoadingScreen(bg_path, self.state, self.switch_screen)
 
         self.stack.addWidget(self.home_screen)     # Index 0
         self.stack.addWidget(self.checkout_screen) # Index 1
@@ -463,12 +492,12 @@ class MainWindow(QMainWindow):
 
     def switch_screen(self, index):
         if index == 1:
-            self.checkout_screen.reset()
+            self.checkout_screen.sync_from_state()
         self.stack.setCurrentIndex(index)
 
-    def start_checkout_loading(self, user_id, cart):
+    def start_checkout_loading(self):
         self.stack.setCurrentIndex(4)
-        self.loading_screen.start(user_id, cart)
+        self.loading_screen.start()
 
     def _on_serial_scan(self, uid):
         if self.stack.currentIndex() == 1:
