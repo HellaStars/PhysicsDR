@@ -1,36 +1,39 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Created on Tue Dec 29 17:26:17 2026
-# @author: Stars
-# @email: lwalorsc@msudenver.edu
+"""
+Created on Tue Dec 29 17:26:17 2026
+
+@author: Stars
+@email: lwalorsc@msudenver.edu
+"""
 
 import os
+import re
 import sys
+import serial
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout,
-    QHBoxLayout, QPushButton, QLabel, QStackedWidget
+    QHBoxLayout, QPushButton, QLabel, QStackedWidget,
+    QLineEdit, QListWidget, QFrame, QProgressBar
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer, QThread, Signal
 from PySide6.QtGui import QPixmap, QPainter
 
 
 class HomeScreen(QWidget):
-    # Main landing screen with nebula background, MSU logo, title, and 3 star buttons.
+    """Main landing screen with nebula background, MSU logo, title, and 3 star buttons."""
 
     def __init__(self, switch_cb):
         super().__init__()
 
-        # Automatically selects the Resources folder for either the kiosk (PHYSICSdemo) or dev PC (Stars)
         BASE_DIR = (
             "/home/PHYSICSdemo/PhysicsDR/hyprland/Resources"
             if os.path.exists("/home/PHYSICSdemo")
             else "/home/Stars/Desktop/School/Lab Cord/fork/PhysicsDR/hyprland/Resources"
         )
 
-        # Load the pre-rotated Orion Nebula background image
         self.bg_pixmap = QPixmap(f"{BASE_DIR}/Background/Finished/Background.png")
 
-        # Apply styling to labels and PNG star buttons
         self.setStyleSheet(
             "QLabel { color: white; background: transparent; }"
             "QPushButton { background: transparent; border: none; margin: 8px; }"
@@ -41,7 +44,6 @@ class HomeScreen(QWidget):
             f"QPushButton#star_yellow {{ border-image: url({BASE_DIR}/Suns/Finished/Yellow.png) 0 0 0 0 stretch stretch; }}"
         )
 
-        # Main vertical layout dividing the screen into Top 1/3 and Bottom 2/3
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(40, 40, 40, 40)
 
@@ -52,7 +54,6 @@ class HomeScreen(QWidget):
         header_row.setAlignment(Qt.AlignCenter)
         header_row.setSpacing(24)
 
-        # MSU Physics Department logo
         logo = QLabel()
         logo.setFixedSize(110, 110)
         logo.setAlignment(Qt.AlignCenter)
@@ -61,7 +62,6 @@ class HomeScreen(QWidget):
         ).scaled(110, 110, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         header_row.addWidget(logo)
 
-        # Main two-line title text
         title = QLabel("Physics Demo Room\nIndex System")
         title.setAlignment(Qt.AlignCenter)
         title.setStyleSheet("font-size: 46px; font-weight: bold;")
@@ -75,50 +75,44 @@ class HomeScreen(QWidget):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(0)
 
-        # (Button Text, Page Index, Icon Image Path, Star CSS ID, Icon Scale % of star)
         buttons = [
             ("Check-in", 2, f"{BASE_DIR}/Arrows/Finished/arrow- blue.png", "star_green", 0.30),
             ("Look-up", 3, f"{BASE_DIR}/Arrows/Finished/Looking.png", "star_brown", 0.38),
             ("Check-out", 1, f"{BASE_DIR}/Arrows/Finished/arrow-red.png", "star_yellow", 0.30),
         ]
 
-        # Store button references so resizeEvent can scale them dynamically
         self.star_buttons = []
 
         for text, idx, img_path, star_id, icon_scale in buttons:
             btn = QPushButton()
-            btn.setObjectName(star_id)  # Links button to its PNG in CSS
+            btn.setObjectName(star_id)
             btn.clicked.connect(lambda _, i=idx: switch_cb(i))
 
-            # Stack text above the icon inside the star
             btn_layout = QVBoxLayout(btn)
             btn_layout.setAlignment(Qt.AlignCenter)
-            btn_layout.setContentsMargins(30, 35, 30, 30)  # Keeps text & icon inside the star
+            btn_layout.setContentsMargins(30, 35, 30, 30)
             btn_layout.setSpacing(12)
 
-            # Button label
             text_label = QLabel(text)
             text_label.setAlignment(Qt.AlignCenter)
             text_label.setStyleSheet("font-size: 32px; font-weight: bold;")
-            text_label.setAttribute(Qt.WA_TransparentForMouseEvents)  # Let clicks pass to button
+            text_label.setAttribute(Qt.WA_TransparentForMouseEvents)
             btn_layout.addWidget(text_label)
 
-            # Button icon
             img_label = QLabel()
             img_label.setAlignment(Qt.AlignCenter)
-            img_label.setAttribute(Qt.WA_TransparentForMouseEvents)  # Let clicks pass to button
+            img_label.setAttribute(Qt.WA_TransparentForMouseEvents)
             btn_layout.addWidget(img_label, alignment=Qt.AlignCenter)
 
             pixmap = QPixmap(img_path)
             self.star_buttons.append((btn, img_label, pixmap, icon_scale))
 
-            # stretch=1 gives each button 1/3 of the width; AlignCenter keeps it circular
             btn_row.addWidget(btn, stretch=1, alignment=Qt.AlignCenter)
 
         main_layout.addLayout(btn_row, stretch=2)
 
     def resizeEvent(self, event):
-        # Dynamically scales each star to 66% of its 1/3 column width
+        """Dynamically scales each star to 66% of its 1/3 column width."""
         super().resizeEvent(event)
         btn_size = min(int((self.width() / 3) * 0.66), int(self.height() * 0.55))
 
@@ -133,7 +127,7 @@ class HomeScreen(QWidget):
                 ))
 
     def paintEvent(self, event):
-        # Draws the nebula image behind all widgets
+        """Draws the nebula image behind all widgets."""
         if not self.bg_pixmap.isNull():
             painter = QPainter(self)
             scaled = self.bg_pixmap.scaled(
@@ -142,47 +136,347 @@ class HomeScreen(QWidget):
             x = (self.width() - scaled.width()) // 2
             y = (self.height() - scaled.height()) // 2
             painter.drawPixmap(x, y, scaled)
-
         super().paintEvent(event)
 
 
 class PlaceholderScreen(QWidget):
-    # Temporary screen used while building out Checkout, Check-in, and Look-up.
+    """Temporary screen used while building out Check-in and Look-up."""
 
     def __init__(self, name, switch_cb):
         super().__init__()
         layout = QVBoxLayout(self)
 
-        # Back button to return to HomeScreen (index 0)
         back = QPushButton("← Home")
         back.setFixedWidth(120)
         back.clicked.connect(lambda: switch_cb(0))
         layout.addWidget(back)
 
-        # Centered placeholder text
         label = QLabel(f"{name} Screen (Coming Next)")
         label.setAlignment(Qt.AlignCenter)
         label.setStyleSheet("font-size: 28px;")
         layout.addWidget(label)
 
 
+class CheckoutScreen(QWidget):
+    """Handles User ID scan -> Item scan & lookup -> Checkout button."""
+
+    def __init__(self, bg_path, switch_cb, start_loading_cb):
+        super().__init__()
+        self.switch_cb = switch_cb
+        self.start_loading_cb = start_loading_cb
+        self.bg_pixmap = QPixmap(bg_path)
+
+        self.user_id = None
+        self.cart = []
+
+        self.setStyleSheet(
+            "QLabel { color: white; background: transparent; }"
+            "QLineEdit { background: rgba(0, 0, 0, 140); color: white; border: 2px solid rgba(255, 255, 255, 120); border-radius: 8px; padding: 10px; font-size: 22px; }"
+            "QPushButton { background: rgba(0, 0, 0, 150); color: white; border: 2px solid white; border-radius: 10px; padding: 10px 20px; font-size: 20px; font-weight: bold; }"
+            "QPushButton:hover { background: rgba(255, 255, 255, 50); }"
+            "QListWidget { background: transparent; color: white; border: none; font-size: 22px; }"
+            "QListWidget::item { padding: 8px; border-bottom: 1px solid rgba(255, 255, 255, 60); }"
+        )
+
+        self.inner_stack = QStackedWidget(self)
+        outer_layout = QVBoxLayout(self)
+        outer_layout.setContentsMargins(40, 40, 40, 40)
+        outer_layout.addWidget(self.inner_stack)
+
+        self._build_scan_id_page()
+        self._build_scan_items_page()
+
+    def _build_scan_id_page(self):
+        """Page 0: Prompts the user to scan their ID."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+
+        top_row = QHBoxLayout()
+        back_btn = QPushButton("← Home")
+        back_btn.setFixedWidth(140)
+        back_btn.clicked.connect(lambda: self.switch_cb(0))
+        top_row.addWidget(back_btn, alignment=Qt.AlignLeft)
+        layout.addLayout(top_row)
+
+        layout.addStretch()
+
+        prompt = QLabel("Please scan your ID")
+        prompt.setAlignment(Qt.AlignCenter)
+        prompt.setStyleSheet("font-size: 48px; font-weight: bold;")
+        layout.addWidget(prompt)
+
+        self.id_input = QLineEdit()
+        self.id_input.setPlaceholderText("Scan or type User ID and press Enter...")
+        self.id_input.setFixedWidth(450)
+        self.id_input.returnPressed.connect(self._on_id_scanned)
+        layout.addWidget(self.id_input, alignment=Qt.AlignCenter)
+
+        layout.addStretch()
+        self.inner_stack.addWidget(page)
+
+    def _build_scan_items_page(self):
+        """Page 1: Displays User ID, lighter sub-window for scanned items, and Checkout button."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setSpacing(20)
+
+        top_row = QHBoxLayout()
+        back_btn = QPushButton("← Home")
+        back_btn.setFixedWidth(140)
+        back_btn.clicked.connect(lambda: self.switch_cb(0))
+        top_row.addWidget(back_btn, alignment=Qt.AlignLeft)
+
+        top_row.addStretch()
+
+        self.user_id_label = QLabel("User ID: ---")
+        self.user_id_label.setStyleSheet("font-size: 26px; font-weight: bold;")
+        top_row.addWidget(self.user_id_label, alignment=Qt.AlignRight)
+        layout.addLayout(top_row)
+
+        sub_window = QFrame()
+        sub_window.setStyleSheet(
+            "QFrame { background-color: rgba(255, 255, 255, 45); border: 1px solid rgba(255, 255, 255, 90); border-radius: 16px; }"
+        )
+        sub_layout = QVBoxLayout(sub_window)
+        sub_layout.setContentsMargins(25, 25, 25, 25)
+        sub_layout.setSpacing(15)
+
+        self.item_input = QLineEdit()
+        self.item_input.setPlaceholderText("Scan Item ID...")
+        self.item_input.returnPressed.connect(self._on_item_scanned)
+        sub_layout.addWidget(self.item_input)
+
+        self.item_list = QListWidget()
+        sub_layout.addWidget(self.item_list)
+
+        layout.addWidget(sub_window, stretch=1)
+
+        bottom_row = QHBoxLayout()
+        bottom_row.addStretch()
+
+        checkout_btn = QPushButton("Checkout")
+        checkout_btn.setFixedSize(200, 60)
+        checkout_btn.setStyleSheet(
+            "QPushButton { background: rgba(40, 167, 69, 200); color: white; border: 2px solid white; border-radius: 12px; font-size: 24px; font-weight: bold; }"
+            "QPushButton:hover { background: rgba(50, 200, 85, 230); }"
+        )
+        checkout_btn.clicked.connect(self._on_checkout_clicked)
+        bottom_row.addWidget(checkout_btn, alignment=Qt.AlignRight)
+        layout.addLayout(bottom_row)
+
+        self.inner_stack.addWidget(page)
+
+    def reset(self):
+        """Resets the screen state every time Checkout is opened."""
+        self.user_id = None
+        self.cart.clear()
+        self.id_input.clear()
+        self.item_input.clear()
+        self.item_list.clear()
+        self.inner_stack.setCurrentIndex(0)
+        self.id_input.setFocus()
+
+    def handle_scan(self, uid):
+        """Routes an RFID scan to either User ID (page 0) or Item ID (page 1)."""
+        if self.inner_stack.currentIndex() == 0:
+            self.id_input.setText(uid)
+            self._on_id_scanned()
+        elif self.inner_stack.currentIndex() == 1:
+            self.item_input.setText(uid)
+            self._on_item_scanned()
+
+    def _on_id_scanned(self):
+        uid = self.id_input.text().strip()
+        if not uid:
+            return
+        self.user_id = uid
+        self.user_id_label.setText(f"User ID: {self.user_id}")
+        self.inner_stack.setCurrentIndex(1)
+        self.item_input.setFocus()
+
+    def _lookup_item_in_db(self, item_id):
+        """Placeholder DB lookup — swap with sqlite3 SELECT query later."""
+        return (f"Demo Item {item_id}", "Shelf A-1")
+
+    def _on_item_scanned(self):
+        item_id = self.item_input.text().strip()
+        if not item_id:
+            return
+        self.item_input.clear()
+
+        name, location = self._lookup_item_in_db(item_id)
+        self.cart.append((item_id, name, location))
+        self.item_list.addItem(f"{name}  |  Location: {location}  (ID: {item_id})")
+
+    def _on_checkout_clicked(self):
+        if not self.cart:
+            return
+        self.start_loading_cb(self.user_id, list(self.cart))
+
+    def paintEvent(self, event):
+        if not self.bg_pixmap.isNull():
+            painter = QPainter(self)
+            scaled = self.bg_pixmap.scaled(
+                self.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation
+            )
+            x = (self.width() - scaled.width()) // 2
+            y = (self.height() - scaled.height()) // 2
+            painter.drawPixmap(x, y, scaled)
+        super().paintEvent(event)
+
+
+class LoadingScreen(QWidget):
+    """Displays a 5-second loading bar while finalizing checkout."""
+
+    def __init__(self, bg_path, switch_cb):
+        super().__init__()
+        self.switch_cb = switch_cb
+        self.bg_pixmap = QPixmap(bg_path)
+        self.progress_value = 0
+
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignCenter)
+        layout.setSpacing(30)
+
+        self.status_label = QLabel("Processing Checkout...")
+        self.status_label.setAlignment(Qt.AlignCenter)
+        self.status_label.setStyleSheet("color: white; font-size: 38px; font-weight: bold; background: transparent;")
+        layout.addWidget(self.status_label)
+
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setFixedSize(500, 40)
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setTextVisible(True)
+        self.progress_bar.setStyleSheet(
+            "QProgressBar { border: 2px solid white; border-radius: 12px; background: rgba(0, 0, 0, 150); color: white; font-size: 18px; font-weight: bold; text-align: center; }"
+            "QProgressBar::chunk { background-color: #28a745; border-radius: 10px; }"
+        )
+        layout.addWidget(self.progress_bar, alignment=Qt.AlignCenter)
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self._update_progress)
+
+    def start(self, user_id, cart):
+        self.progress_value = 0
+        self.progress_bar.setValue(0)
+        self.status_label.setText("Processing Checkout...")
+
+        # SQLite INSERT/UPDATE will go here later
+        print(f"Checking out for User {user_id}: {cart}")
+
+        self.timer.start(50)
+
+    def _update_progress(self):
+        self.progress_value += 1
+        self.progress_bar.setValue(self.progress_value)
+
+        if self.progress_value >= 100:
+            self.timer.stop()
+            self.switch_cb(0)
+
+    def paintEvent(self, event):
+        if not self.bg_pixmap.isNull():
+            painter = QPainter(self)
+            scaled = self.bg_pixmap.scaled(
+                self.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation
+            )
+            x = (self.width() - scaled.width()) // 2
+            y = (self.height() - scaled.height()) // 2
+            painter.drawPixmap(x, y, scaled)
+        super().paintEvent(event)
+
+
+class SerialReader(QThread):
+    """Listens to the Arduino over USB serial in the background and emits scanned hex UIDs."""
+
+    tag_scanned = Signal(str)
+
+    def __init__(self, port=None, baudrate=9600):
+        super().__init__()
+        self.port = port
+        self.baudrate = baudrate
+        self.running = True
+
+    def _find_port(self):
+        for candidate in ("/dev/ttyACM0", "/dev/ttyUSB0"):
+            if os.path.exists(candidate):
+                return candidate
+        return None
+
+    def run(self):
+        port = self.port or self._find_port()
+        if not port:
+            print("No Arduino found on /dev/ttyACM0 or /dev/ttyUSB0 (keyboard fallback active).")
+            return
+
+        hex_pattern = re.compile(r"^(?:0x)?([0-9A-Fa-f]{2}(?:[\s:-]?[0-9A-Fa-f]{2})+)")
+
+        try:
+            with serial.Serial(port, self.baudrate, timeout=0.5) as ser:
+                while self.running:
+                    line = ser.readline().decode("utf-8", errors="ignore").strip()
+                    match = hex_pattern.match(line)
+                    if match:
+                        uid = re.sub(r"[\s:-]", "", match.group(1)).upper()
+                        self.tag_scanned.emit(uid)
+        except serial.SerialException as e:
+            print(f"Serial error: {e}")
+
+    def stop(self):
+        self.running = False
+        self.wait()
+
+
 class MainWindow(QMainWindow):
-    # Top-level application window that manages screen switching.
+    """Top-level application window that manages screen switching and serial input."""
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PhysicsDR")  # Matches the Hyprland windowrule title
+        self.setWindowTitle("PhysicsDR")
         self.resize(1000, 650)
 
-        # QStackedWidget holds multiple screens and displays one at a time by index
+        base_dir = (
+            "/home/PHYSICSdemo/PhysicsDR/hyprland/Resources"
+            if os.path.exists("/home/PHYSICSdemo")
+            else "/home/Stars/Desktop/School/Lab Cord/fork/PhysicsDR/hyprland/Resources"
+        )
+        bg_path = f"{base_dir}/Background/Finished/Background.png"
+
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
 
-        # Register screens in order (indices 0, 1, 2, 3)
-        self.stack.addWidget(HomeScreen(self.stack.setCurrentIndex))                    # Index 0
-        self.stack.addWidget(PlaceholderScreen("Checkout", self.stack.setCurrentIndex)) # Index 1
-        self.stack.addWidget(PlaceholderScreen("Check-in", self.stack.setCurrentIndex)) # Index 2
-        self.stack.addWidget(PlaceholderScreen("Look-up", self.stack.setCurrentIndex))  # Index 3
+        self.home_screen = HomeScreen(self.switch_screen)
+        self.checkout_screen = CheckoutScreen(bg_path, self.switch_screen, self.start_checkout_loading)
+        self.checkin_screen = PlaceholderScreen("Check-in", self.switch_screen)
+        self.lookup_screen = PlaceholderScreen("Look-up", self.switch_screen)
+        self.loading_screen = LoadingScreen(bg_path, self.switch_screen)
+
+        self.stack.addWidget(self.home_screen)     # Index 0
+        self.stack.addWidget(self.checkout_screen) # Index 1
+        self.stack.addWidget(self.checkin_screen)  # Index 2
+        self.stack.addWidget(self.lookup_screen)   # Index 3
+        self.stack.addWidget(self.loading_screen)  # Index 4
+
+        self.serial_thread = SerialReader(baudrate=9600)
+        self.serial_thread.tag_scanned.connect(self._on_serial_scan)
+        self.serial_thread.start()
+
+    def switch_screen(self, index):
+        if index == 1:
+            self.checkout_screen.reset()
+        self.stack.setCurrentIndex(index)
+
+    def start_checkout_loading(self, user_id, cart):
+        self.stack.setCurrentIndex(4)
+        self.loading_screen.start(user_id, cart)
+
+    def _on_serial_scan(self, uid):
+        if self.stack.currentIndex() == 1:
+            self.checkout_screen.handle_scan(uid)
+
+    def closeEvent(self, event):
+        self.serial_thread.stop()
+        super().closeEvent(event)
 
 
 if __name__ == "__main__":
